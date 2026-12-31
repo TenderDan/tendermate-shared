@@ -1,4 +1,4 @@
-"""Typed input contract shared by every agent across the TenderMate services.
+"""Typed input contract shared by every agent across the TenderDan services.
 
 The user-message ("human turn") content an agent sends is ALWAYS produced by
 :meth:`AgentInput.render_human` from typed fields — never an ad-hoc string assembled at the call

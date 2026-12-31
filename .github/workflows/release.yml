@@ -3,7 +3,7 @@ name: Release
 # Every push to main is a release: bump the version, tag it, publish a GitHub Release with the
 # built wheel/sdist, then sync the tree to the mirror repository.
 #
-# Consumers pin a release tag (git+https://github.com/TenderMate/tendermate-shared.git@vX.Y.Z)
+# Consumers pin a release tag (git+https://github.com/TenderDan/tendermate-shared.git@vX.Y.Z)
 # and move to a new one with `uv add "tendermate-shared @ git+...@vX.Y.Z"` in their own PR.
 #
 # Bump level is derived from the commit messages since the last tag:
