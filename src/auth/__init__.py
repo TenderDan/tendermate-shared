@@ -1,6 +1,6 @@
 """Service-to-service authentication with Keycloak access tokens (OAuth2 Client Credentials).
 
-Each TenderMate service is a confidential client of the realm. A caller gets its own access token
+Each TenderDan service is a confidential client of the realm. A caller gets its own access token
 (:class:`ServiceTokenProvider`) and sends it as ``Authorization: Bearer <token>``: httpx through
 :class:`ClientCredentialsAuth`, gRPC as metadata :data:`GRPC_AUTH_METADATA_KEY`. The callee checks
 the token locally against the realm JWKS and requires one of its own client roles

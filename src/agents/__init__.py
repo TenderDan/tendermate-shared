@@ -1,4 +1,4 @@
-"""Shared agent scaffolding (BaseAgent + typed I/O), consumed by the TenderMate LLM services."""
+"""Shared agent scaffolding (BaseAgent + typed I/O), consumed by the TenderDan LLM services."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""OpenTelemetry bootstrap shared by the TenderMate services: export to tm-obs + runtime signals.
+"""OpenTelemetry bootstrap shared by the TenderDan services: export to tm-obs + runtime signals.
 
 Each service's ``core/observability.py::init_telemetry`` builds its own pieces (resource, the
 Phoenix sink of the agents, SQL/httpx instrumentation of the backend) and calls these helpers for

@@ -1,7 +1,7 @@
 [project]
 name = "tendermate-shared"
 version = "0.10.0"
-description = "Shared gRPC proto definitions + agent scaffolding for TenderMate services"
+description = "Shared gRPC proto definitions + agent scaffolding for TenderDan services"
 requires-python = ">=3.10"
 dependencies = [
     "grpclib>=0.4.7",

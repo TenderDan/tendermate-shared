@@ -1,6 +1,6 @@
 # tendermate-shared
 
-Shared code for TenderMate services, consumed by `tendermate-backend`, `tendermate-searching-agent`,
+Shared code for TenderDan services, consumed by `tendermate-backend`, `tendermate-searching-agent`,
 `tendermate-import-agent` and `tendermate-apply-agent` as a git dependency pinned to a release tag.
 
 - `proto/search_service.proto`: the gRPC `SearchService` contract (backend → searching-agent),
@@ -107,12 +107,12 @@ from the last tag is released as-is.
 ## Using a new version in a service
 
 Services pin a tag and never pick up a new release on their own. After a release (check the
-[Releases](https://github.com/TenderMate/tendermate-shared/releases) page for the number), open a
+[Releases](https://github.com/TenderDan/tendermate-shared/releases) page for the number), open a
 PR in each service that needs it:
 
 ```bash
 git switch -c chore/shared-v0.5.0 origin/develop
-uv add --raw "tendermate-shared @ git+https://github.com/TenderMate/tendermate-shared.git@v0.5.0"
+uv add --raw "tendermate-shared @ git+https://github.com/TenderDan/tendermate-shared.git@v0.5.0"
 uv run pytest
 git commit -am "build: bump tendermate-shared to v0.5.0"
 ```
