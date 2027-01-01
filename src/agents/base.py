@@ -1,4 +1,4 @@
-"""Shared agent scaffolding for the TenderMate LLM services.
+"""Shared agent scaffolding for the TenderDan LLM services.
 
 The complete ``BaseAgent`` lives here — message contract, ``model`` property, :meth:`safe_parse`,
 and the ONE entry point both services share: the synchronous :meth:`run` (plus its async twin
