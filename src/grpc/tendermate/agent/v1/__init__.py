@@ -222,6 +222,10 @@ class OnboardResult(betterproto.Message):
     adapter_json: str = betterproto.string_field(2)
     kind: str = betterproto.string_field(3)
     report: str = betterproto.string_field(4)
+    """
+    What was checked and why, language-neutral: JSON [{"code": "...", "params": {...}}], shown by
+     the UI in the person's language. Params may hold page text: untrusted.
+    """
 
 
 @dataclass(eq=False, repr=False)

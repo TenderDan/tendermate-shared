@@ -120,9 +120,11 @@ def test_site_error_round_trip() -> None:
 
 
 def test_onboard_event_is_a_oneof() -> None:
-    step = OnboardSiteEvent().parse(bytes(OnboardSiteEvent(step=OnboardStep("probe", "Открываю"))))
-    assert betterproto.which_one_of(step, "event") == ("step", OnboardStep("probe", "Открываю"))
-    done = OnboardResult(status="ok", adapter_json="{}", kind="url_template", report="Готово")
+    sent = OnboardStep(step="probe", message="home_open")
+    step = OnboardSiteEvent().parse(bytes(OnboardSiteEvent(step=sent)))
+    assert betterproto.which_one_of(step, "event") == ("step", sent)
+    report = '[{"code": "search_found", "params": {"count": 12}}]'
+    done = OnboardResult(status="ok", adapter_json="{}", kind="url_template", report=report)
     result = OnboardSiteEvent().parse(bytes(OnboardSiteEvent(result=done)))
     assert betterproto.which_one_of(result, "event") == ("result", done)
 
@@ -131,8 +133,10 @@ class _Agent(SearchServiceBase):
     async def onboard_site(
         self, onboard_site_request: OnboardSiteRequest
     ) -> AsyncIterator[OnboardSiteEvent]:
-        yield OnboardSiteEvent(step=OnboardStep(step="probe", message=onboard_site_request.domain))
-        yield OnboardSiteEvent(result=OnboardResult(status="blocked", report="WAF"))
+        yield OnboardSiteEvent(step=OnboardStep(step="probe", message="home_open"))
+        yield OnboardSiteEvent(
+            result=OnboardResult(status="blocked", report='[{"code": "blocked"}]')
+        )
 
 
 async def test_onboard_site_streams_over_grpc() -> None:
@@ -144,7 +148,7 @@ async def test_onboard_site_streams_over_grpc() -> None:
             )
         ]
     assert [betterproto.which_one_of(e, "event")[0] for e in events] == ["step", "result"]
-    assert events[0].step.message == "example.com"
+    assert events[0].step.message == "home_open"
     assert events[1].result.status == "blocked"
 
 

@@ -81,8 +81,10 @@ Shared code for TenderDan services, consumed by `tendermate-backend`, `tendermat
 - `OnboardSite(OnboardSiteRequest) → stream OnboardSiteEvent`: onboards or re-checks one supplier
   site. Any number of `OnboardStep` (`probe` / `discover` / `verify` / `register`), then exactly
   one `OnboardResult`: `status` `ok` / `blocked` / `login_required` / `browser_only` / `failed`,
-  `adapter_json` and `kind` only with `ok`, `report` is Russian text for the UI. Same caller role
-  as `SearchProducts`.
+  `adapter_json` and `kind` (`builtin` / `url_template` / `json_api` / `browser`) only with `ok`.
+  No texts, only language-neutral codes: `OnboardStep.message` is a code, `OnboardResult.report` is
+  JSON `[{"code", "params"}]`; the UI has the texts in every language. Same caller role as
+  `SearchProducts`.
 
 Sites: `SearchRequest.sites` carries `Site {site_id, domain, name, adapter_json}` on every
 request (the agent stores nothing). `adapter_json` is opaque here: the searching agent owns its

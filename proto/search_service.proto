@@ -151,14 +151,16 @@ message OnboardSiteRequest {
 // A progress step; step: "probe" | "discover" | "verify" | "register".
 message OnboardStep {
   string step    = 1;
-  string message = 2;  // Russian plain text for the UI
+  string message = 2;  // language-neutral code ("home_open"), never a text: the UI has the texts
 }
 
 message OnboardResult {
   string status       = 1;  // "ok" | "blocked" | "login_required" | "browser_only" | "failed"
   string adapter_json = 2;  // SiteAdapter JSON; set only when status == "ok"
-  string kind         = 3;  // "builtin" | "url_template" | "json_api"; "" unless status == "ok"
-  string report       = 4;  // Russian plain text for the UI: what was checked and why
+  string kind         = 3;  // "builtin" | "url_template" | "json_api" | "browser"; "" unless "ok"
+  // What was checked and why, language-neutral: JSON [{"code": "...", "params": {...}}], shown by
+  // the UI in the person's language. Params may hold page text: untrusted.
+  string report       = 4;
 }
 
 // A single event on the OnboardSite stream: any number of steps, then exactly one result.
