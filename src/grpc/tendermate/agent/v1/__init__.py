@@ -85,6 +85,26 @@ class AnalysisRecord(betterproto.Message):
 
     order_multiple: float = betterproto.double_field(11)
     unit_conversions: List["UnitConversion"] = betterproto.message_field(12)
+    specs: Dict[str, str] = betterproto.map_field(
+        13, betterproto.TYPE_STRING, betterproto.TYPE_STRING
+    )
+    """
+    Characteristics of the candidate's product page (name → value); empty = page not loaded.
+     Untrusted page text, bounded by the agent.
+    """
+
+    country_code: str = betterproto.string_field(15)
+    """
+    Field 14 is kept for per-parameter verdicts (tender-apply plan §7).
+     Origin of the candidate as the site states it in structured page data (not a spec name), so
+     no consumer needs the site's language: ISO 3166-1 alpha-2, upper case; "" = unknown.
+    """
+
+    trademark: str = betterproto.string_field(16)
+    """
+    The candidate's brand / trademark as the site states it: one line, at most 200 characters;
+     "" = unknown.
+    """
 
 
 @dataclass(eq=False, repr=False)
@@ -140,7 +160,22 @@ class MatchResult(betterproto.Message):
 
     site_error: str = betterproto.string_field(16)
     """
-    "" | "blocked" | "adapter_broken": the site failed, not the product search (set with error).
+    The site failed, not the product search (set with error): "" | "proxy_unavailable" (no proxy
+     in the pool, or every proxy tried failed) | "blocked" | "adapter_broken".
+    """
+
+    key_parameters: Dict[str, str] = betterproto.map_field(
+        17, betterproto.TYPE_STRING, betterproto.TYPE_STRING
+    )
+    """
+    Tender key parameters extracted for this product (name → required value); empty = none.
+    """
+
+    error_code: str = betterproto.string_field(18)
+    """
+    Why the product was not evaluated (set with error), when neither the site nor the product is
+     to blame: "llm_failed" (the model did not answer, or not usably) | "product_timeout" (the
+     time of one product ran out). "" = any other error, or an agent older than this field.
     """
 
 

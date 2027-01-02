@@ -1,19 +1,51 @@
 # tendermate-shared
 
-Shared code for TenderMate services, consumed by `tendermate-backend`, `tendermate-searching-agent`
-and `tendermate-import-agent` as a git dependency pinned to a release tag.
+Shared code for TenderDan services, consumed by `tendermate-backend`, `tendermate-searching-agent`,
+`tendermate-import-agent` and `tendermate-apply-agent` as a git dependency pinned to a release tag.
 
-- `proto/search_service.proto`: the gRPC `SearchService` contract (backend → searching-agent).
-- `tendermate_shared.grpc`: betterproto stubs generated from the proto and committed to git.
+- `proto/search_service.proto`: the gRPC `SearchService` contract (backend → searching-agent),
+  package `tendermate.agent.v1`.
+- `proto/apply_service.proto`: the gRPC `ApplyService` contract (backend → apply-agent), package
+  `tendermate.apply.v1`: `FillApplication` (the bid snapshot `ApplicationPayload` in — `schema_version`
+  2: the legal entity's requisites are `repeated Requisite`, one without `is_public` is a secret,
+  and proto3 does not send `false`, so an unset one reads as a secret —, a stream of
+  `ApplyEvent` out: `stage`, `field`, `shot`, `human`, `notes`, `journal` (one action journal
+  record, keys and codes only, sent in order before `done`), `done`), `CancelApply`,
+  `SignalApply` (`LOGIN_DONE`), `PrepareBid` (tender-apply T9). Enum values lose their prefix in
+  the stubs (`Signal.UNSPECIFIED`, `Signal.LOGIN_DONE`).
+- `tendermate_shared.grpc`: betterproto stubs generated from the protos and committed to git.
 - `tendermate_shared.agents`: `BaseAgent` scaffolding, `AgentInput` / `AgentResult`;
-  `agents.telemetry.LlmTelemetryCallback` (the `llm.*` metrics of every chat-model call).
+  `agents.telemetry.LlmTelemetryCallback`: the `llm.*` metrics of every chat-model call (count,
+  duration, `llm.tokens.prompt` / `cached` / `completion` / `reasoning`, `llm.truncated`, and
+  `llm.cost`, the DeepSeek list price in USD from `agents/usage.py`: update it when the prices or
+  the model names change; a model without a price logs a warning at startup).
+  Strict replies: use `StrictPydanticOutputParser`, never LangChain's `PydanticOutputParser`, which
+  repairs cut JSON (`{"items": [` becomes an empty list). A reply cut by the output token limit
+  (`finish_reason="length"`) raises `TruncatedReplyError` and is never retried. The reply itself
+  goes neither to the logs nor to Sentry, only to the LLM trace.
+  Token budget: `with llm_budget(LlmBudget("search_job", n)):` counts every model call of the block
+  (parallel tasks and context-copying threads included; budgets nest) and `LlmBudgetCallback` on
+  the model raises `LlmBudgetExceeded` before the next call once it is spent. Without a limit
+  (`LlmBudget("search_product")`) it only measures. Each block ends with the metric
+  `llm.budget.spent{scope, exceeded}` (tokens of one product, document or job; `exceeded` = a call
+  was refused). Code that calls a model without `BaseAgent` asks `check_llm_budgets()` first.
+  Untrusted text: `Fences("tender", "product_page")` names every tag of a prompt; `wrap(text, tag)`
+  escapes look-alike tags in the text, `note` is the sentence for the system prompt.
+  Opt-in parse retry: an agent with `parse_attempts > 1` whose `_parse_response` raises
+  `OutputParserException` (empty or unparsable reply) is called again, and after the last attempt
+  `_on_parse_failure` raises (default) or returns a fallback via `_degrade` (one Sentry event);
+  metrics `llm.parse_retry{agent, reason}` / `llm.parse_failed{agent}`. `AgentProfile.json_output`
+  asks the provider builder for JSON mode.
 - `tendermate_shared.build_info`: `load_build_info(service, path)`, the release identity read
   from `build_info.json` (version, git SHA, Sentry release).
 - `tendermate_shared.observability`:
   - `report_handled_issue`, `job_id_var`, `JobIdFilter`;
   - `metrics`: `count` / `distribution` / `gauge` sent to Sentry and Prometheus at once;
   - `telemetry`: the tm-obs half of each service's `init_telemetry` (OTLP export of metrics and
-    logs, process runtime metrics, event-loop lag, Pyroscope profiles, the Phoenix span filter);
+    logs, process runtime metrics, event-loop lag, Pyroscope profiles, the Phoenix span filter).
+    In traces, prompts, replies and error texts of LLM spans go to Phoenix only:
+    `obs_span_processor` strips them (an allow list of attributes) before Tempo; the trace id is
+    the same in both. Logs are not filtered: never log a tender text or a reply;
   - `rpc`: OpenTelemetry for the grpclib `SearchService`, client (backend) and server (agent)
     halves.
 
@@ -60,8 +92,8 @@ schema, the backend stores it.
   too;
 - empty `Product.site_ids` = every site of the request;
 - `MatchResult.site_id` is always set: the request's site this result is for;
-- `MatchResult.site_error` = `blocked` / `adapter_broken` (with `error = true`): the site failed,
-  not the search for this product.
+- `MatchResult.site_error` = `proxy_unavailable` / `blocked` / `adapter_broken` (with
+  `error = true`): the site failed, not the search for this product.
 
 Sale terms (`price_unit`, `order_multiple`, `unit_conversions`) mean the same on `MatchResult`
 (for its `url`) and on `AnalysisRecord` (for a candidate). `UnitConversion.source` is `site` /
@@ -71,19 +103,25 @@ Sale terms (`price_unit`, `order_multiple`, `unit_conversions`) mean the same on
 
 ```bash
 make install-dev   # uv sync --group dev
-make proto         # regenerate src/grpc after editing proto/search_service.proto
+make proto         # regenerate src/grpc after editing proto/*.proto
 make lint
+uv run ruff format --check .
 uv run pytest
 ```
 
-After editing the proto, run `make proto` and commit `src/grpc/`: the `Proto stubs freshness`
-check fails the PR if the committed stubs are out of date.
+CI (`tests.yml`) runs the same three on every PR.
+
+After editing a proto, run `make proto` and commit `src/grpc/`: the `Proto stubs freshness`
+check fails the PR if the committed stubs are out of date. A new proto package also needs its
+`tendermate_shared.grpc.…` subpackages listed in `pyproject.toml` (`[tool.setuptools] packages`).
 
 ## Releases
 
 Every push to `main` is a release (`.github/workflows/release.yml`): the version in
 `pyproject.toml` is bumped, tagged `vX.Y.Z` and published as a GitHub Release with the wheel and
-sdist. The bump level comes from the commit messages since the last tag:
+sdist. The workflow also records the released branch as merged into `main`, so that after a squash
+merge the next `develop` → `main` PR shows only new changes. The bump level comes from the commit
+messages since the last tag:
 
 | Commit message                          | Bump  | Example         |
 |-----------------------------------------|-------|-----------------|
@@ -97,12 +135,12 @@ from the last tag is released as-is.
 ## Using a new version in a service
 
 Services pin a tag and never pick up a new release on their own. After a release (check the
-[Releases](https://github.com/TenderMate/tendermate-shared/releases) page for the number), open a
+[Releases](https://github.com/TenderDan/tendermate-shared/releases) page for the number), open a
 PR in each service that needs it:
 
 ```bash
 git switch -c chore/shared-v0.5.0 origin/develop
-uv add --raw "tendermate-shared @ git+https://github.com/TenderMate/tendermate-shared.git@v0.5.0"
+uv add --raw "tendermate-shared @ git+https://github.com/TenderDan/tendermate-shared.git@v0.5.0"
 uv run pytest
 git commit -am "build: bump tendermate-shared to v0.5.0"
 ```
@@ -120,7 +158,7 @@ the PR through `develop` → `main` releases and deploys the service. Its `/heal
 - Changing the gRPC contract: adding fields is compatible in any deploy order. Removing or
   incompatibly changing a field is a major release; deploy the server (searching-agent) before
   the client (backend).
-- v0.6.0 (multi-site search) does not support v0.5.x services: the backend and the
+- The multi-site contract does not support services on an earlier release: the backend and the
   searching-agent move to it and are deployed together. It renamed `MatchResult.etm_url` …
   `etm_unit_conversions` to `url` … `unit_conversions` (numbers kept); a service updates its code
   in the same PR that moves its pin.

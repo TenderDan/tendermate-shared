@@ -1,4 +1,4 @@
-"""Release identity of a running TenderMate service build.
+"""Release identity of a running TenderDan service build.
 
 Amvera passes neither build args nor build-time env vars, so each service's release workflow
 writes ``src/build_info.json`` into the tree it syncs to the Amvera mirror. Locally and in tests

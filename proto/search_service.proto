@@ -66,6 +66,16 @@ message AnalysisRecord {
   string                  price_unit       = 10;
   double                  order_multiple   = 11;  // order multiple in price_unit ("Заказ по 100 м")
   repeated UnitConversion unit_conversions = 12;
+  // Characteristics of the candidate's product page (name → value); empty = page not loaded.
+  // Untrusted page text, bounded by the agent.
+  map<string, string>     specs            = 13;
+  // Field 14 is kept for per-parameter verdicts (tender-apply plan §7).
+  // Origin of the candidate as the site states it in structured page data (not a spec name), so
+  // no consumer needs the site's language: ISO 3166-1 alpha-2, upper case; "" = unknown.
+  string                  country_code     = 15;
+  // The candidate's brand / trademark as the site states it: one line, at most 200 characters;
+  // "" = unknown.
+  string                  trademark        = 16;
 }
 
 // How many sale units (the record's price_unit) are in 1 `name` unit, e.g. a site sells cable
@@ -103,8 +113,16 @@ message MatchResult {
   repeated UnitConversion unit_conversions = 14;
   // Site.site_id of the request's site this result is for; always set.
   string                  site_id          = 15;
-  // "" | "blocked" | "adapter_broken": the site failed, not the product search (set with error).
+  // The site failed, not the product search (set with error): "" | "proxy_unavailable" (no proxy
+  // in the pool, or every proxy tried failed) | "blocked" | "adapter_broken".
   string                  site_error       = 16;
+
+  // Tender key parameters extracted for this product (name → required value); empty = none.
+  map<string, string>     key_parameters   = 17;
+  // Why the product was not evaluated (set with error), when neither the site nor the product is
+  // to blame: "llm_failed" (the model did not answer, or not usably) | "product_timeout" (the
+  // time of one product ran out). "" = any other error, or an agent older than this field.
+  string                  error_code       = 18;
 }
 
 // A single event on the SearchProducts stream: exactly one of the variants.
